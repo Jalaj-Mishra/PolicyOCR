@@ -18,52 +18,55 @@ def upload_policy(request):
     if request.method == "POST":
         form = PolicyUploadForm(request.POST, request.FILES)
         if form.is_valid():
-            insurance_company = form.cleaned_data["insurance_company"]
-            zip_file = form.cleaned_data["zip_file"]
-            print(insurance_company)
-
-            # Step 1 — Save ZIP
-            zip_path = save_zip_file(zip_file)
-
-            # Step 2 — Extract PDFs
-            pdf_files, zip_errors, extract_dir = extract_zip_file(zip_path)
-
-            ocr_results = []
-
-            # Step 3 — OCR Loop
-            for pdf in pdf_files:
-                raw_text, ocr_errors, log_path = extract_text_from_pdf(pdf)
-
-                # only preview
-                preview = raw_text[:500] + " ..." if raw_text else "NO TEXT EXTRACTED"
-
-                # temporary placeholder (actual mapping step later)
-                policy_obj = Policy()
-                policy_obj.raw_text = raw_text  # add new field later if needed
-                policy_obj.status = "OCR_DONE"
-                policy_obj.save()
-
-                ocr_results.append(
-                    {
-                        "pdf": pdf,
-                        "text": preview,
-                        "log_file": log_path,
-                        "errors": ocr_errors,
-                    }
-                )
-
-            context = {
-                "pdf_files": pdf_files,
-                "zip_errors": zip_errors,
-                "ocr_results": ocr_results,
-            }
-
-            return render(request, "ocr_app/ocr_result.html", context)
-
+            return _extracted_from_upload_policy_5(form, request)
     else:
         form = PolicyUploadForm()
 
     return render(request, "ocr_app/upload.html", {"form": form})
+
+
+def _extracted_from_upload_policy_5(form, request):
+    insurance_company = form.cleaned_data["insurance_company"]
+    zip_file = form.cleaned_data["zip_file"]
+    print(insurance_company)
+
+    # Step 1 — Save ZIP
+    zip_path = save_zip_file(zip_file)
+
+    # Step 2 — Extract PDFs
+    pdf_files, zip_errors, extract_dir = extract_zip_file(zip_path)
+
+    ocr_results = []
+
+    # Step 3 — OCR Loop
+    for pdf in pdf_files:
+        raw_text, ocr_errors, log_path = extract_text_from_pdf(pdf)
+
+        # only preview
+        preview = f"{raw_text[:500]} ..." if raw_text else "NO TEXT EXTRACTED"
+
+        # temporary placeholder (actual mapping step later)
+        policy_obj = Policy()
+        policy_obj.raw_text = raw_text  # add new field later if needed
+        policy_obj.status = "OCR_DONE"
+        policy_obj.save()
+
+        ocr_results.append(
+            {
+                "pdf": pdf,
+                "text": preview,
+                "log_file": log_path,
+                "errors": ocr_errors,
+            }
+        )
+
+    context = {
+        "pdf_files": pdf_files,
+        "zip_errors": zip_errors,
+        "ocr_results": ocr_results,
+    }
+
+    return render(request, "ocr_app/ocr_result.html", context)
 
 
 def policy_list(request):
@@ -127,10 +130,7 @@ def policy_detail(request, policy_id):
 
     # Missing fields highlighter
     missing = []
-    for field in critical_fields:
-        if not getattr(policy, field):
-            missing.append(field)
-
+    missing.extend(field for field in critical_fields if not getattr(policy, field))
     return render(
         request,
         "policy_detail.html",
