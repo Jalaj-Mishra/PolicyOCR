@@ -31,6 +31,8 @@ def extract_zip_file(zip_path):
     try:
         with zipfile.ZipFile(zip_path, "r") as zip_ref:
             for file in zip_ref.namelist():
+                if file.endswith("/"):
+                    continue
                 if file.lower().endswith(".pdf"):
                     zip_ref.extract(file, extract_dir)
                     pdf_files.append(os.path.join(extract_dir, file))

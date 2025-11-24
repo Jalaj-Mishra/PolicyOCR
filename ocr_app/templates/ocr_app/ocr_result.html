@@ -42,10 +42,10 @@
                 </td>
 
                 <td>
-                    <button class="btn btn-sm btn-primary" data-bs-toggle="collapse"
+                    {% comment %} <button class="btn btn-sm btn-primary" data-bs-toggle="collapse"
                         data-bs-target="#txt{{ forloop.counter }}">
                         View OCR Text
-                    </button>
+                    </button> {% endcomment %}
 
                     <div id="txt{{ forloop.counter }}" class="collapse mt-2">
                         <div class="card card-body" style="max-height:250px; overflow-y:auto;">
@@ -56,7 +56,7 @@
 
                 <td>
                     {% if r.log_file %}
-                    <a href="/media/ocr_logs/{{ r.log_file }}" download class="btn btn-sm btn-secondary">
+                    <a href="{% url 'download_log' r.log_file %}" download class="btn btn-sm btn-secondary">
                         Download Log
                     </a>
                     {% else %}

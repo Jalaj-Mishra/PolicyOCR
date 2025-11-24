@@ -36,6 +36,8 @@ def _extracted_from_upload_policy_5(form, request):
     # Step 2 — Extract PDFs
     pdf_files, zip_errors, extract_dir = extract_zip_file(zip_path)
 
+    print("##############Errors - ", zip_errors)
+
     ocr_results = []
 
     # Step 3 — OCR Loop
@@ -244,6 +246,20 @@ def download_log_file(request, pk):
         raise Http404("Log file missing on disk")
     return FileResponse(
         open(full_path, "rb"), as_attachment=True, filename=os.path.basename(full_path)
+    )
+
+
+def download_log(request, filename):
+    safe_filename = os.path.basename(filename)
+
+    log_dir = os.path.join(settings.MEDIA_ROOT, "ocr_logs")
+    file_path = os.path.join(log_dir, safe_filename)
+
+    if not os.path.exists(file_path):
+        raise Http404("Log file not found")
+
+    return FileResponse(
+        open(file_path, "rb"), as_attachment=True, filename=safe_filename
     )
 
 
