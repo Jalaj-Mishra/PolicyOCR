@@ -4,6 +4,6 @@ logs
 migrations
 asgi.py
 wsgi.py
-
+__pycache__/
 *.py[cod]
 *$py.class
