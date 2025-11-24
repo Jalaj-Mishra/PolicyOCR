@@ -1,0 +1,75 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Policy Detail</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+</head>
+<body class="bg-light">
+
+<div class="container mt-4">
+
+    <h2>Policy Detail</h2>
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+        <strong>Fix the issues below:</strong>
+        <ul>
+        {% for err_dict in form.non_field_errors %}
+            {% for field, msg in err_dict.items %}
+                <li><strong>{{ field }}:</strong> {{ msg }}</li>
+            {% endfor %}
+        {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+    {% if missing %}
+    <div class="alert alert-danger">
+        <strong>Missing Critical Fields:</strong><br>
+        {{ missing|join:", " }}
+    </div>
+    {% endif %}
+
+    <form method="POST" class="card p-3 shadow">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+            <label class="form-label">{{ field.label }}</label>
+
+            <input 
+                type="{{ field.field.widget.input_type }}"
+                name="{{ field.name }}"
+                value="{{ field.value|default_if_none:'' }}"
+                class="form-control {% if field.errors %}is-invalid{% endif %}"
+            >
+
+            {% if field.help_text %}
+                <small class="text-muted">{{ field.help_text }}</small>
+            {% endif %}
+
+            {% for error in field.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+
+
+        <button class="btn btn-primary">Save Changes</button>
+    </form>
+
+    <hr>
+
+    <h4>Raw OCR Text</h4>
+    <div class="card p-3 shadow-sm">
+        <pre>{{ policy.raw_ocr_text }}</pre>
+    </div>
+
+    <h4 class="mt-4">Parsed JSON</h4>
+    <div class="card p-3 shadow-sm">
+        <pre>{{ policy.parsed_data|safe }}</pre>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+.venv
+media
+logs
+migrations
+asgi.py
+wsgi.py

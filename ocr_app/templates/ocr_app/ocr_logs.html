@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <h2>OCR Logs</h2>
+
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search filename / snippet / errors">
+        </div>
+
+        <div class="col-md-2">
+            <select name="level" class="form-select">
+                <option value="">All levels</option>
+                <option value="INFO" {% if level == "INFO" %}selected{% endif %}>INFO</option>
+                <option value="WARN" {% if level == "WARN" %}selected{% endif %}>WARN</option>
+                <option value="ERROR" {% if level == "ERROR" %}selected{% endif %}>ERROR</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <select name="success" class="form-select">
+                <option value="">All</option>
+                <option value="1" {% if success == "1" %}selected{% endif %}>Success</option>
+                <option value="0" {% if success == "0" %}selected{% endif %}>Failed</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <select name="policy" class="form-select">
+                <option value="">All policies</option>
+                {% for p in policies %}
+                <option value="{{ p.id }}" {% if policy_id|stringformat:"s" == p.id|stringformat:"s" %}selected{% endif %}>{{ p.insured_name|default:p.id }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <input type="date" name="from" class="form-control" value="{{ date_from }}" placeholder="From">
+        </div>
+
+        <div class="col-md-2">
+            <input type="date" name="to" class="form-control" value="{{ date_to }}" placeholder="To">
+        </div>
+
+        <div class="col-md-1">
+            <button class="btn btn-primary w-100">Apply</button>
+        </div>
+
+        <div class="col-md-2 text-end">
+            <a href="{% url 'ocr_logs_export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary">Export CSV</a>
+        </div>
+    </form>
+
+    <table class="table table-bordered table-hover bg-white">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>Policy</th>
+                <th>Filename</th>
+                <th>Success</th>
+                <th>Level</th>
+                <th>Errors</th>
+                <th>Snippet</th>
+                <th>Log</th>
+                <th>When</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.id }}</td>
+                <td>
+                    {% if log.policy %}
+                        <a href="{% url 'policy_detail' log.policy.id %}">{{ log.policy.insured_name|default:log.policy.id }}</a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>{{ log.filename }}</td>
+                <td>
+                    {% if log.ocr_success %}
+                        <span class="badge bg-success">OK</span>
+                    {% else %}
+                        <span class="badge bg-danger">Fail</span>
+                    {% endif %}
+                </td>
+                <td>{{ log.level }}</td>
+                <td style="max-width:200px;">{{ log.errors|default:"-" }}</td>
+                <td style="max-width:300px;"><pre style="white-space:pre-wrap;max-height:80px;overflow:auto;">{{ log.raw_text_snippet }}</pre></td>
+                <td>
+                    {% if log.full_log_path %}
+                        <a href="{% url 'download_log_file' log.id %}" class="btn btn-sm btn-secondary">Download</a>
+                    {% else %}
+                        <a href="{% url 'ocr_log_detail' log.id %}" class="btn btn-sm btn-outline-primary">View</a>
+                    {% endif %}
+                </td>
+                <td>{{ log.created_at|date:"d M Y, H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- pagination -->
+    <nav class="mt-3">
+        <ul class="pagination">
+            {% if logs.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ logs.previous_page_number }}&{{ request.GET.urlencode }}">Prev</a></li>
+            {% endif %}
+            <li class="page-item active"><span class="page-link">{{ logs.number }}</span></li>
+            {% if logs.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ logs.next_page_number }}&{{ request.GET.urlencode }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endblock %}

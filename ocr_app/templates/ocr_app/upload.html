@@ -1,0 +1,24 @@
+{% load basename %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Upload Policy ZIP</title>
+</head>
+<body>
+
+<h2>Upload Policy ZIP File</h2>
+
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="">Insurance Company:</label>
+    {{ form.insurance_company }} <br><br>
+
+    <label for="">Upload ZIP File:</label>
+    {{ form.zip_file }} <br><br>
+
+    <button type="submit">Upload</button>
+</form>
+
+</body>
+</html>

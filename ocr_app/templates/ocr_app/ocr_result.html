@@ -1,0 +1,73 @@
+{% comment %} {% extends "base.html" %} {% endcomment %}
+{% load basename %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-3">OCR Extraction Results</h2>
+    <hr>
+
+    {% if zip_errors %}
+    <div class="alert alert-danger">
+        <strong>ZIP Errors:</strong>
+        <ul>
+            {% for err in zip_errors %}
+            <li>{{ err }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <h4 class="mt-4 mb-3">Extracted PDF Files</h4>
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>PDF File</th>
+                <th>OCR Status</th>
+                <th>Preview</th>
+                <th>OCR Log</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in ocr_results %}
+            <tr>
+                <td>{{ r.pdf|basename }}</td>
+
+                <td>
+                    {% if r.errors %}
+                    <span class="badge bg-danger">Failed</span>
+                    {% else %}
+                    <span class="badge bg-success">Success</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    <button class="btn btn-sm btn-primary" data-bs-toggle="collapse"
+                        data-bs-target="#txt{{ forloop.counter }}">
+                        View OCR Text
+                    </button>
+
+                    <div id="txt{{ forloop.counter }}" class="collapse mt-2">
+                        <div class="card card-body" style="max-height:250px; overflow-y:auto;">
+                            <pre>{{ r.text }}</pre>
+                        </div>
+                    </div>
+                </td>
+
+                <td>
+                    {% if r.log_file %}
+                    <a href="/media/ocr_logs/{{ r.log_file }}" download class="btn btn-sm btn-secondary">
+                        Download Log
+                    </a>
+                    {% else %}
+                    <span class="text-muted">No log</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{% url 'upload_policy' %}" class="btn btn-success mt-3">Upload another ZIP</a>
+</div>
+{% endblock %}

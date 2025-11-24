@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <h2>OCR Log Detail</h2>
+    <div class="mb-3">
+        <strong>File:</strong> {{ log.filename }}<br>
+        <strong>Policy:</strong>
+        {% if log.policy %}
+            <a href="{% url 'policy_detail' log.policy.id %}">{{ log.policy.insured_name }}</a>
+        {% else %}
+            -
+        {% endif %}
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Errors</div>
+        <div class="card-body">
+            <pre style="white-space:pre-wrap;">{{ log.errors|default:"No errors" }}</pre>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">OCR Snippet</div>
+        <div class="card-body">
+            <pre style="white-space:pre-wrap;">{{ log.raw_text_snippet|default:"-" }}</pre>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Full Log</div>
+        <div class="card-body">
+            {% if full_text %}
+                <pre style="white-space:pre-wrap; max-height:400px; overflow:auto;">{{ full_text }}</pre>
+                <a href="{% url 'download_log_file' log.id %}" class="btn btn-sm btn-secondary mt-2">Download Full Log</a>
+            {% else %}
+                <p class="text-muted">No full log available on disk.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <a href="{% url 'ocr_logs_list' %}" class="btn btn-outline-secondary">Back to logs</a>
+</div>
+{% endblock %}

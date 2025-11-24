@@ -1,0 +1,18 @@
+{% load basename %}
+<h2>ZIP Extraction Result</h2>
+
+<h3>Extracted PDF Files:</h3>
+<ul>
+    {% for file in pdf_files %}
+        <li>{{ file }}</li>
+    {% endfor %}
+</ul>
+
+<h3>Errors:</h3>
+<ul>
+    {% for e in errors %}
+        <li style="color:red">{{ e }}</li>
+    {% endfor %}
+</ul>
+
+<p>Extracted to: {{ extract_dir }}</p>
