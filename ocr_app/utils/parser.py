@@ -204,7 +204,7 @@ def parse_text_to_fields(raw_text: str) -> dict:
                     ):
                         # could be percentage or decimal
                         if pct := re.search(r"(\d{1,3}(?:\.\d+)?)\s*%", val):
-                            data[low] = _safe_decimal(pct.group(1))
+                            data[low] = _safe_decimal(pct[1])
                         else:
                             data[low] = _safe_decimal(val)
                     else:
@@ -259,7 +259,7 @@ def parse_text_to_fields(raw_text: str) -> dict:
         if m := re.search(
             r"name of insured[:\s\-]*([A-Za-z &,\.\-0-9]+)", text, re.IGNORECASE
         ):
-            data["insured_name"] = m.group(1).strip()
+            data["insured_name"] = m[1].strip()
         else:
             # fallback: first non-empty line that doesn't look like heading 'policy' etc.
             for ln in lines[:10]:

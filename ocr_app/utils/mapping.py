@@ -1,3 +1,4 @@
+import contextlib
 from decimal import Decimal
 from django.utils import timezone
 from .parser import parse_text_to_fields
@@ -67,38 +68,25 @@ def map_parsed_to_policy(policy: Policy, raw_text: str):
 
     for src, dest in dec_map.items():
         if parsed.get(src) is not None:
-            try:
+            with contextlib.suppress(Exception):
                 val = parsed.get(src)
                 # already Decimal in parser for amounts; ensure Decimal
                 if isinstance(val, Decimal):
                     setattr(policy, dest, val)
                 else:
                     setattr(policy, dest, Decimal(str(val)))
-            except Exception:
-                # skip invalid numeric
-                pass
-
     # Integer fields
     if parsed.get("pa_count") is not None:
-        try:
+        with contextlib.suppress(Exception):
             policy.pa_count = int(parsed.get("pa_count"))
-        except:
-            pass
     if parsed.get("driver_count") is not None:
-        try:
+        with contextlib.suppress(Exception):
             policy.driver_count = int(parsed.get("driver_count"))
-        except:
-            pass
-
     # raw text store and save
     policy.raw_text = raw_text
     # Decide status
     missing = [f for f in CRITICAL_FIELDS if not getattr(policy, f, None)]
-    if missing:
-        policy.status = "Needs Review"
-    else:
-        policy.status = "Extracted"
-
+    policy.status = "Needs Review" if missing else "Extracted"
     policy.save()
 
     # Create OCRLog entry (optional)
@@ -106,7 +94,7 @@ def map_parsed_to_policy(policy: Policy, raw_text: str):
         policy=policy,
         filename=getattr(policy.raw_pdf, "name", "unknown"),
         raw_text_snippet=(raw_text or "")[:500],
-        ocr_success=True if not missing else False,
+        ocr_success=not missing,
         errors=";".join(missing) if missing else "",
     )
     return policy, parsed
