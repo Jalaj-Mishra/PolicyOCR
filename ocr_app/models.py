@@ -124,18 +124,20 @@ class Policy(models.Model):
     reviewed_at = models.DateTimeField(blank=True, null=True)
 
     def __str__(self):
-        return self.insured_name if self.insured_name else "Policy"
+        return self.insured_name or "Policy"
 
     def get_missing_fields(self):
         missing = []
-        for f in [
-            "insured_name",
-            "insurance_company_name",
-            "start_date",
-            "registration_number",
-        ]:
-            if not getattr(self, f):
-                missing.append(f)
+        missing.extend(
+            f
+            for f in [
+                "insured_name",
+                "insurance_company_name",
+                "start_date",
+                "registration_number",
+            ]
+            if not getattr(self, f)
+        )
         return missing
 
 

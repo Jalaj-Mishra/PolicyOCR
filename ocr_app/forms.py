@@ -54,9 +54,8 @@ class PolicyForm(forms.ModelForm):
             errors["policy_number"] = "Policy number cannot be empty."
 
         # Date validation
-        if start_date and end_date:
-            if end_date < start_date:
-                errors["end_date"] = "End date cannot be earlier than Start date."
+        if (start_date and end_date) and (end_date < start_date):
+            errors["end_date"] = "End date cannot be earlier than Start date."
 
         # Policy number format validation
         import re
