@@ -1,7 +1,7 @@
 import re
+from rapidfuzz import fuzz
 from dateutil import parser as dateparser
 from decimal import Decimal, InvalidOperation
-from rapidfuzz import fuzz
 
 # ---------- Regular expressions ----------
 RE_EMAIL = re.compile(r"[\w\.-]+@[\w\.-]+\.\w+", re.IGNORECASE)
@@ -73,8 +73,7 @@ def _clean_text(t: str) -> str:
     if not t:
         return ""
     s = t.replace("\xa0", " ").replace("\r", "\n")
-    s = re.sub(r"\n{2,}", "\n", s)
-    return s
+    return re.sub(r"\n{2,}", "\n", s)
 
 
 def _safe_decimal(s: str):
@@ -91,8 +90,7 @@ def _parse_date_any(s: str):
     if not s:
         return None
     try:
-        d = dateparser.parse(s, dayfirst=True, fuzzy=True)
-        if d:
+        if d := dateparser.parse(s, dayfirst=True, fuzzy=True):
             return d.date().isoformat()
     except Exception:
         return None
@@ -147,28 +145,22 @@ def parse_text_to_fields(raw_text: str) -> dict:
     if email:
         data["insured_email"] = email.group(0)
 
-    mobile = RE_MOBILE.search(text)
-    if mobile:
+    if mobile := RE_MOBILE.search(text):
         data["insured_mobile"] = mobile.group(1)
 
-    pan = RE_PAN.search(text)
-    if pan:
+    if pan := RE_PAN.search(text):
         data["insured_pan"] = pan.group(1).upper()
 
-    aad = RE_AADHAAR.search(text)
-    if aad:
+    if aad := RE_AADHAAR.search(text):
         data["insured_aadhaar"] = re.sub(r"\s+", "", aad.group(1))
 
-    reg_no = RE_REG.search(text)
-    if reg_no:
+    if reg_no := RE_REG.search(text):
         data["registration_number"] = re.sub(r"\s+", "", reg_no.group(1)).upper()
 
-    eng = _first_match(RE_ENGINE, text)
-    if eng:
+    if eng := _first_match(RE_ENGINE, text):
         data["engine_number"] = eng
 
-    ch = _first_match(RE_CHASSIS, text)
-    if ch:
+    if ch := _first_match(RE_CHASSIS, text):
         data["chassis_number"] = ch
 
     # Company detection via fuzzy
@@ -187,8 +179,7 @@ def parse_text_to_fields(raw_text: str) -> dict:
                     # normalization & cleaning per field type
                     low = field_key
                     if "date" in low:
-                        d = _parse_date_any(val)
-                        if d:
+                        if d := _parse_date_any(val):
                             data[low] = d
                     elif low in ("insured_email",):
                         data[low] = val
@@ -204,8 +195,7 @@ def parse_text_to_fields(raw_text: str) -> dict:
                         "premium_with_rate",
                         "ncb_amount",
                     ):
-                        a = _first_match(RE_AMOUNT, val)
-                        if a:
+                        if a := _first_match(RE_AMOUNT, val):
                             data[low] = _safe_decimal(a)
                     elif low in (
                         "ncb_percent",
@@ -213,8 +203,7 @@ def parse_text_to_fields(raw_text: str) -> dict:
                         "rate_applied",
                     ):
                         # could be percentage or decimal
-                        pct = re.search(r"(\d{1,3}(?:\.\d+)?)\s*%", val)
-                        if pct:
+                        if pct := re.search(r"(\d{1,3}(?:\.\d+)?)\s*%", val):
                             data[low] = _safe_decimal(pct.group(1))
                         else:
                             data[low] = _safe_decimal(val)
@@ -236,49 +225,40 @@ def parse_text_to_fields(raw_text: str) -> dict:
         if not data.get("start_date") and any(
             k in lower for k in ["start date", "period from", "policy start", "from"]
         ):
-            d = _parse_date_any(ln)
-            if d:
+            if d := _parse_date_any(ln):
                 data["start_date"] = d
         if not data.get("end_date") and any(
             k in lower for k in ["end date", "period to", "policy end", "to"]
         ):
-            d = _parse_date_any(ln)
-            if d:
+            if d := _parse_date_any(ln):
                 data["end_date"] = d
         # Net/Gross/GST
         if not data.get("net_premium") and "net premium" in lower:
-            m = RE_AMOUNT.search(ln)
-            if m:
+            if m := RE_AMOUNT.search(ln):
                 data["net_premium"] = _safe_decimal(m.group(1))
         if not data.get("gross_premium") and "gross premium" in lower:
-            m = RE_AMOUNT.search(ln)
-            if m:
+            if m := RE_AMOUNT.search(ln):
                 data["gross_premium"] = _safe_decimal(m.group(1))
         if not data.get("gst") and "gst" in lower:
-            m = RE_AMOUNT.search(ln)
-            if m:
+            if m := RE_AMOUNT.search(ln):
                 data["gst"] = _safe_decimal(m.group(1))
         # NCB
         if not data.get("ncb_percent") and "ncb" in lower and "%" in ln:
-            pct = re.search(r"(\d{1,3}(?:\.\d+)?)\s*%", ln)
-            if pct:
-                data["ncb_percent"] = _safe_decimal(pct.group(1))
+            if pct := re.search(r"(\d{1,3}(?:\.\d+)?)\s*%", ln):
+                data["ncb_percent"] = _safe_decimal(pct[1])
         # PA / Driver counts & amounts
         if "pa" in lower and "count" in lower and not data.get("pa_count"):
-            n = re.search(r"(\d+)", ln)
-            if n:
-                data["pa_count"] = int(n.group(1))
+            if n := re.search(r"(\d+)", ln):
+                data["pa_count"] = int(n[1])
         if "pa amount" in lower and not data.get("pa_amount"):
-            m = RE_AMOUNT.search(ln)
-            if m:
+            if m := RE_AMOUNT.search(ln):
                 data["pa_amount"] = _safe_decimal(m.group(1))
 
     # Heuristic: Insured name — look for lines near "Name of Insured" or top of document
     if not data.get("insured_name"):
-        m = re.search(
+        if m := re.search(
             r"name of insured[:\s\-]*([A-Za-z &,\.\-0-9]+)", text, re.IGNORECASE
-        )
-        if m:
+        ):
             data["insured_name"] = m.group(1).strip()
         else:
             # fallback: first non-empty line that doesn't look like heading 'policy' etc.

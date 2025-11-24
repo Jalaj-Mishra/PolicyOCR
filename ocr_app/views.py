@@ -45,10 +45,11 @@ def _extracted_from_upload_policy_5(form, request):
         # only preview
         preview = f"{raw_text[:500]} ..." if raw_text else "NO TEXT EXTRACTED"
 
+        print(raw_text)
         # temporary placeholder (actual mapping step later)
         policy_obj = Policy()
         policy_obj.raw_text = raw_text  # add new field later if needed
-        policy_obj.status = "OCR_DONE"
+        policy_obj.status = "Extracted"
         policy_obj.save()
 
         ocr_results.append(
